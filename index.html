@@ -1,187 +1,383 @@
-
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Student Task Manager</title>
+<title>Student Task Manager</title>
 
-    <style>
-        body {
-            font-family: Arial;
-            background-color: #f0f4ff;
-            padding: 20px;
-        }
+<style>
+* { box-sizing: border-box; }
 
-        h1 {
-            color: #263b80;
-            text-align: center;
-        }
+body {
+    font-family: Arial;
+    background: #eef2ff;
+    padding: 20px;
+    margin: 0;
+}
 
-        p {
-            text-align: center;
-            color: #555;
-        }
+h1 {
+    color: #263b80;
+    text-align: center;
+}
 
-        .container {
-            background: white;
-            padding: 20px;
-            border-radius: 12px;
-            max-width: 500px;
-            margin: auto;
-        }
+p {
+    text-align: center;
+    color: #64748b;
+}
 
-        input {
-            width: 100%;
-            padding: 10px;
-            margin-top: 8px;
-            box-sizing: border-box;
-        }
+.container {
+    background: white;
+    padding: 25px;
+    border-radius: 18px;
+    max-width: 550px;
+    margin: 25px auto;
+}
 
-        button {
-            padding: 10px;
-            border: none;
-            border-radius: 6px;
-            color: white;
-            margin-top: 10px;
-        }
+h2, h3 { color: #263b80; }
 
-        .add {
-            background: #263b80;
-            width: 100%;
-        }
+.stats {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 25px;
+}
 
-        .complete {
-            background: green;
-            margin-right: 5px;
-        }
+.stat {
+    flex: 1;
+    padding: 12px 4px;
+    text-align: center;
+    border-radius: 12px;
+    background: #e8eeff;
+}
 
-        .delete {
-            background: red;
-        }
+.stat h2 { margin: 5px; }
 
-        li {
-            margin-bottom: 15px;
-        }
+input, select {
+    width: 100%;
+    padding: 13px;
+    margin-top: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+}
 
-        .finished {
-            text-decoration: line-through;
-            color: gray;
-        }
-    </style>
+button {
+    padding: 10px 12px;
+    border: none;
+    border-radius: 7px;
+    color: white;
+    margin: 4px 2px;
+}
+
+.add {
+    background: #263b80;
+    width: 100%;
+    margin-top: 15px;
+}
+
+.complete { background: green; }
+.delete { background: red; }
+.edit { background: #2878c8; }
+
+li {
+    margin-bottom: 18px;
+    padding: 15px;
+    background: #f8faff;
+    border-radius: 10px;
+}
+
+.finished {
+    text-decoration: line-through;
+    color: gray;
+}
+
+.status {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    margin: 8px 0;
+}
+
+.upcoming {
+    background: #dceaff;
+    color: #174c91;
+}
+
+.today {
+    background: #fff0c2;
+    color: #8a5b00;
+}
+
+.overdue {
+    background: #ffe0e0;
+    color: #a00000;
+}
+
+.done {
+    background: #d9f5df;
+    color: #176b2b;
+}
+</style>
 </head>
 
 <body>
 
-    <h1>Student Task Manager</h1>
-    <p>Manage your assignments and deadlines</p>
+<h1>Student Task Manager</h1>
+<p>Manage your assignments and deadlines</p>
 
-    <div class="container">
+<div class="container">
 
-        <h2>My Dashboard</h2>
+<h2>My Dashboard</h2>
 
-        <h3>Add New Assignment</h3>
-
-        <label>Assignment Name:</label>
-        <input type="text" id="taskName"
-        placeholder="Enter assignment name">
-
-        <br><br>
-
-        <label>Submission Date:</label>
-        <input type="date" id="taskDate">
-
-        <button class="add" onclick="addTask()">
-            Add Assignment
-        </button>
-
-        <h3>My Assignments</h3>
-
-        <ul id="taskList"></ul>
-
+<div class="stats">
+    <div class="stat">
+        <h2 id="total">0</h2>
+        Total
     </div>
 
-    <script>
+    <div class="stat">
+        <h2 id="pending">0</h2>
+        Pending
+    </div>
 
-        let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+    <div class="stat">
+        <h2 id="completed">0</h2>
+        Completed
+    </div>
+</div>
 
-        function saveTasks() {
-            localStorage.setItem("tasks", JSON.stringify(tasks));
+<h3 id="formTitle">Add New Assignment</h3>
+
+<label>Assignment Name:</label>
+<input type="text" id="taskName"
+placeholder="Enter assignment name">
+
+<br><br>
+
+<label>Submission Date:</label>
+<input type="date" id="taskDate">
+
+<button class="add" id="saveButton" onclick="addTask()">
+Add Assignment
+</button>
+
+<button id="cancelButton" onclick="cancelEdit()"
+style="display:none;background:gray;width:100%">
+Cancel Edit
+</button>
+
+<h3>My Assignments</h3>
+
+<input type="text" id="search"
+placeholder="Search assignments..."
+oninput="displayTasks()">
+
+<select id="filter" onchange="displayTasks()">
+    <option value="all">All Assignments</option>
+    <option value="pending">Pending</option>
+    <option value="completed">Completed</option>
+</select>
+
+<ul id="taskList"></ul>
+
+</div>
+
+<script>
+
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+let editingIndex = -1;
+
+function saveTasks() {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+function getStatus(date, completed) {
+
+    if (completed) return ["Completed", "done"];
+
+    let today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    let dueDate = new Date(date + "T00:00:00");
+
+    if (dueDate.getTime() === today.getTime())
+        return ["Due Today", "today"];
+
+    if (dueDate < today)
+        return ["Overdue", "overdue"];
+
+    return ["Upcoming", "upcoming"];
+}
+
+function updateStats() {
+
+    let total = tasks.length;
+
+    let completed = tasks.filter(
+        task => task.completed
+    ).length;
+
+    document.getElementById("total").textContent = total;
+    document.getElementById("pending").textContent =
+        total - completed;
+    document.getElementById("completed").textContent =
+        completed;
+}
+
+function displayTasks() {
+
+    let list = document.getElementById("taskList");
+    let search = document.getElementById("search").value.toLowerCase();
+    let filter = document.getElementById("filter").value;
+
+    list.innerHTML = "";
+
+    tasks.forEach(function(task, index) {
+
+        if (!task.name.toLowerCase().includes(search)) return;
+
+        if (filter === "pending" && task.completed) return;
+
+        if (filter === "completed" && !task.completed) return;
+
+        let item = document.createElement("li");
+
+        let taskText = document.createElement("span");
+        taskText.textContent = task.name + " - Due: " + task.date;
+
+        if (task.completed) {
+            taskText.classList.add("finished");
         }
 
-        function displayTasks() {
+        let status = getStatus(task.date, task.completed);
 
-            let list = document.getElementById("taskList");
-            list.innerHTML = "";
+        let statusLabel = document.createElement("div");
+        statusLabel.textContent = status[0];
+        statusLabel.className = "status " + status[1];
 
-            tasks.forEach(function(task, index) {
+        let completeButton = document.createElement("button");
+        completeButton.textContent =
+            task.completed ? "Undo" : "Complete";
+        completeButton.className = "complete";
 
-                let item = document.createElement("li");
-
-                let taskText = document.createElement("span");
-                taskText.textContent = task.name + " - Due: " + task.date;
-
-                if (task.completed) {
-                    taskText.classList.add("finished");
-                }
-
-                let completeButton = document.createElement("button");
-                completeButton.textContent = task.completed ? "Undo" : "Complete";
-                completeButton.className = "complete";
-
-                completeButton.onclick = function() {
-                    tasks[index].completed = !tasks[index].completed;
-                    saveTasks();
-                    displayTasks();
-                };
-
-                let deleteButton = document.createElement("button");
-                deleteButton.textContent = "Delete";
-                deleteButton.className = "delete";
-
-                deleteButton.onclick = function() {
-                    tasks.splice(index, 1);
-                    saveTasks();
-                    displayTasks();
-                };
-
-                item.appendChild(taskText);
-                item.appendChild(document.createElement("br"));
-                item.appendChild(completeButton);
-                item.appendChild(deleteButton);
-
-                list.appendChild(item);
-
-            });
-        }
-
-        function addTask() {
-
-            let name = document.getElementById("taskName").value.trim();
-            let date = document.getElementById("taskDate").value;
-
-            if (name === "" || date === "") {
-                alert("Please enter assignment name and date");
-                return;
-            }
-
-            tasks.push({
-                name: name,
-                date: date,
-                completed: false
-            });
-
+        completeButton.onclick = function() {
+            tasks[index].completed = !tasks[index].completed;
             saveTasks();
             displayTasks();
+        };
 
-            document.getElementById("taskName").value = "";
-            document.getElementById("taskDate").value = "";
+        let editButton = document.createElement("button");
+        editButton.textContent = "Edit";
+        editButton.className = "edit";
 
-            alert("Assignment saved successfully!");
+        editButton.onclick = function() {
+            editingIndex = index;
 
-        }
+            document.getElementById("taskName").value = task.name;
+            document.getElementById("taskDate").value = task.date;
 
-        displayTasks();
+            document.getElementById("formTitle").textContent =
+                "Edit Assignment";
 
-    </script>
+            document.getElementById("saveButton").textContent =
+                "Update Assignment";
+
+            document.getElementById("cancelButton").style.display =
+                "block";
+
+            window.scrollTo(0, 0);
+        };
+
+        let deleteButton = document.createElement("button");
+        deleteButton.textContent = "Delete";
+        deleteButton.className = "delete";
+
+        deleteButton.onclick = function() {
+            tasks.splice(index, 1);
+            saveTasks();
+            displayTasks();
+        };
+
+        item.appendChild(taskText);
+        item.appendChild(document.createElement("br"));
+        item.appendChild(statusLabel);
+        item.appendChild(document.createElement("br"));
+        item.appendChild(completeButton);
+        item.appendChild(editButton);
+        item.appendChild(deleteButton);
+
+        list.appendChild(item);
+
+    });
+
+    updateStats();
+}
+
+function addTask() {
+
+    let name = document.getElementById("taskName").value.trim();
+    let date = document.getElementById("taskDate").value;
+
+    if (name === "" || date === "") {
+        alert("Please enter assignment name and date");
+        return;
+    }
+
+    if (editingIndex === -1) {
+
+        tasks.push({
+            name: name,
+            date: date,
+            completed: false
+        });
+
+        alert("Assignment added successfully!");
+
+    } else {
+
+        tasks[editingIndex].name = name;
+        tasks[editingIndex].date = date;
+
+        alert("Assignment updated successfully!");
+
+        editingIndex = -1;
+    }
+
+    saveTasks();
+
+    document.getElementById("taskName").value = "";
+    document.getElementById("taskDate").value = "";
+
+    document.getElementById("formTitle").textContent =
+        "Add New Assignment";
+
+    document.getElementById("saveButton").textContent =
+        "Add Assignment";
+
+    document.getElementById("cancelButton").style.display =
+        "none";
+
+    displayTasks();
+}
+
+function cancelEdit() {
+
+    editingIndex = -1;
+
+    document.getElementById("taskName").value = "";
+    document.getElementById("taskDate").value = "";
+
+    document.getElementById("formTitle").textContent =
+        "Add New Assignment";
+
+    document.getElementById("saveButton").textContent =
+        "Add Assignment";
+
+    document.getElementById("cancelButton").style.display =
+        "none";
+}
+
+displayTasks();
+
+</script>
 
 </body>
 </html>
