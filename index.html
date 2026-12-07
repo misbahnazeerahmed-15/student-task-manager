@@ -1,0 +1,187 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Task Manager</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background-color: #f0f4ff;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #263b80;
+            text-align: center;
+        }
+
+        p {
+            text-align: center;
+            color: #555;
+        }
+
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            max-width: 500px;
+            margin: auto;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin-top: 8px;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            margin-top: 10px;
+        }
+
+        .add {
+            background: #263b80;
+            width: 100%;
+        }
+
+        .complete {
+            background: green;
+            margin-right: 5px;
+        }
+
+        .delete {
+            background: red;
+        }
+
+        li {
+            margin-bottom: 15px;
+        }
+
+        .finished {
+            text-decoration: line-through;
+            color: gray;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Student Task Manager</h1>
+    <p>Manage your assignments and deadlines</p>
+
+    <div class="container">
+
+        <h2>My Dashboard</h2>
+
+        <h3>Add New Assignment</h3>
+
+        <label>Assignment Name:</label>
+        <input type="text" id="taskName"
+        placeholder="Enter assignment name">
+
+        <br><br>
+
+        <label>Submission Date:</label>
+        <input type="date" id="taskDate">
+
+        <button class="add" onclick="addTask()">
+            Add Assignment
+        </button>
+
+        <h3>My Assignments</h3>
+
+        <ul id="taskList"></ul>
+
+    </div>
+
+    <script>
+
+        let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+        function saveTasks() {
+            localStorage.setItem("tasks", JSON.stringify(tasks));
+        }
+
+        function displayTasks() {
+
+            let list = document.getElementById("taskList");
+            list.innerHTML = "";
+
+            tasks.forEach(function(task, index) {
+
+                let item = document.createElement("li");
+
+                let taskText = document.createElement("span");
+                taskText.textContent = task.name + " - Due: " + task.date;
+
+                if (task.completed) {
+                    taskText.classList.add("finished");
+                }
+
+                let completeButton = document.createElement("button");
+                completeButton.textContent = task.completed ? "Undo" : "Complete";
+                completeButton.className = "complete";
+
+                completeButton.onclick = function() {
+                    tasks[index].completed = !tasks[index].completed;
+                    saveTasks();
+                    displayTasks();
+                };
+
+                let deleteButton = document.createElement("button");
+                deleteButton.textContent = "Delete";
+                deleteButton.className = "delete";
+
+                deleteButton.onclick = function() {
+                    tasks.splice(index, 1);
+                    saveTasks();
+                    displayTasks();
+                };
+
+                item.appendChild(taskText);
+                item.appendChild(document.createElement("br"));
+                item.appendChild(completeButton);
+                item.appendChild(deleteButton);
+
+                list.appendChild(item);
+
+            });
+        }
+
+        function addTask() {
+
+            let name = document.getElementById("taskName").value.trim();
+            let date = document.getElementById("taskDate").value;
+
+            if (name === "" || date === "") {
+                alert("Please enter assignment name and date");
+                return;
+            }
+
+            tasks.push({
+                name: name,
+                date: date,
+                completed: false
+            });
+
+            saveTasks();
+            displayTasks();
+
+            document.getElementById("taskName").value = "";
+            document.getElementById("taskDate").value = "";
+
+            alert("Assignment saved successfully!");
+
+        }
+
+        displayTasks();
+
+    </script>
+
+</body>
+</html>
